@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -83,7 +84,10 @@ public partial class TradeLogViewModel : ViewModelBase
         {
             var trades = await _repository.GetAllAsync();
             foreach (var t in trades)
+            {
                 Trades.Add(t);
+                t.PropertyChanged += OnTradePropertyChanged;
+            }
 
             ApplyFilters();
         }
@@ -96,9 +100,10 @@ public partial class TradeLogViewModel : ViewModelBase
 
     /// <summary>
     /// Persists an edited trade row. Normalises <see cref="Trade.Ticker"/> to upper-case.
-    /// Validates the trade before writing when its status is Closed or Assigned;
+    /// Validates the trade before writing when its status is Closed;
     /// open trades are saved permissively.
-    /// Called from the View's event handlers on every committed edit.
+    /// Called from the View when a text cell edit is committed, and from
+    /// <see cref="OnTradePropertyChanged"/> when a date picker or dropdown value changes.
     /// </summary>
     /// <param name="trade">The trade row that was just edited.</param>
     public async Task SaveTradeAsync(Trade trade)
@@ -125,9 +130,34 @@ public partial class TradeLogViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// Trade properties edited through date pickers and dropdowns. These controls have no
+    /// DataGrid row-commit event, so a change to any of them is saved immediately.
+    /// Text columns are saved on row commit instead (see the View's <c>RowEditEnded</c> handler).
+    /// </summary>
+    private static readonly HashSet<string> AutoSaveProperties =
+    [
+        nameof(Trade.OpenDate),
+        nameof(Trade.CloseDate),
+        nameof(Trade.ExpirationDate),
+        nameof(Trade.StrategyType),
+        nameof(Trade.Status),
+    ];
+
+    /// <summary>
+    /// Saves a trade when one of its <see cref="AutoSaveProperties"/> changes.
+    /// PropertyChanged only fires when the user's edit writes to the trade — not when a row
+    /// is loaded or recycled by the grid — so this never triggers spurious saves.
+    /// </summary>
+    private async void OnTradePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is Trade trade && e.PropertyName is not null && AutoSaveProperties.Contains(e.PropertyName))
+            await SaveTradeAsync(trade);
+    }
+
+    /// <summary>
     /// Validates a trade before it is persisted.
     /// Open trades are always considered valid — incomplete fields are expected while a position is live.
-    /// Closed and assigned trades must have all fields required to compute P/L and appear correctly
+    /// Closed trades must have all fields required to compute P/L and appear correctly
     /// in Analytics and the Calendar.
     /// </summary>
     /// <param name="trade">The trade to validate.</param>
@@ -146,9 +176,9 @@ public partial class TradeLogViewModel : ViewModelBase
         if (trade.Quantity <= 0)
             return "Quantity must be greater than zero.";
         if (trade.ClosingPrice is null)
-            return "Closing price is required for closed or assigned trades.";
+            return "Closing price is required for closed trades.";
         if (trade.CloseDate is null)
-            return "Close date is required for closed or assigned trades.";
+            return "Close date is required for closed trades.";
         if (trade.CloseDate < trade.OpenDate)
             return "Close date must be on or after the open date.";
 
@@ -162,8 +192,9 @@ public partial class TradeLogViewModel : ViewModelBase
         var trade = new Trade
         {
             Ticker = "NEW",
-            StrategyType = StrategyType.Stock,
+            StrategyType = StrategyType.ShortPut,
             OpenDate = DateOnly.FromDateTime(DateTime.Today),
+            ExpirationDate = DateOnly.FromDateTime(DateTime.Today),
             Status = TradeStatus.Open,
             Quantity = 1,
             EntryPrice = 0m,
@@ -173,6 +204,7 @@ public partial class TradeLogViewModel : ViewModelBase
             trade.Id = await _repository.AddAsync(trade);
             WeakReferenceMessenger.Default.Send(new TradesChangedMessage());
             Trades.Add(trade);
+            trade.PropertyChanged += OnTradePropertyChanged;
             ApplyFilters();
             SelectedTrade = trade;
         }
@@ -200,6 +232,7 @@ public partial class TradeLogViewModel : ViewModelBase
         {
             await _repository.DeleteAsync(trade.Id);
             WeakReferenceMessenger.Default.Send(new TradesChangedMessage());
+            trade.PropertyChanged -= OnTradePropertyChanged;
             Trades.Remove(trade);
             ApplyFilters();
         }

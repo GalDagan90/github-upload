@@ -116,8 +116,7 @@ public class SqliteTradeRepository : ITradeRepository
         cmd.Parameters.AddWithValue("@OpenDate", t.OpenDate.ToString("yyyy-MM-dd"));
         cmd.Parameters.AddWithValue("@CloseDate",
             t.CloseDate is DateOnly cd ? cd.ToString("yyyy-MM-dd") : DBNull.Value);
-        cmd.Parameters.AddWithValue("@ExpirationDate",
-            t.ExpirationDate is DateOnly ed ? ed.ToString("yyyy-MM-dd") : DBNull.Value);
+        cmd.Parameters.AddWithValue("@ExpirationDate", t.ExpirationDate.ToString("yyyy-MM-dd"));
         cmd.Parameters.AddWithValue("@EntryPrice",
             t.EntryPrice.ToString(CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("@ClosingPrice",
@@ -143,7 +142,7 @@ public class SqliteTradeRepository : ITradeRepository
         Strike         = r.IsDBNull(3) ? null : r.GetString(3),
         OpenDate       = ParseDate(r.GetString(4)),
         CloseDate      = r.IsDBNull(5) ? null : ParseDate(r.GetString(5)),
-        ExpirationDate = r.IsDBNull(6) ? null : ParseDate(r.GetString(6)),
+        ExpirationDate = ParseDate(r.GetString(6)),
         EntryPrice     = ParseDecimal(r.GetString(7)),
         ClosingPrice   = r.IsDBNull(8) ? null : ParseDecimal(r.GetString(8)),
         Quantity       = r.GetInt32(9),

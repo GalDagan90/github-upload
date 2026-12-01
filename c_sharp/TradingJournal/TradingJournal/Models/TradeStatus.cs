@@ -6,12 +6,12 @@ namespace TradingJournal.Models;
 /// </summary>
 public enum TradeStatus
 {
-    /// <summary>Position is still open — not yet closed or assigned.</summary>
+    /// <summary>Position is still open.</summary>
     Open = 0,
 
-    /// <summary>Position has been closed for a realized gain or loss.</summary>
+    /// <summary>
+    /// Position has been closed for a realized gain or loss — either bought/sold back,
+    /// or held to expiration (closing price = settlement value, 0 if expired worthless).
+    /// </summary>
     Closed = 1,
-
-    /// <summary>Option was assigned — shares were taken or called away.</summary>
-    Assigned = 2,
 }

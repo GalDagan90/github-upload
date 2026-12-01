@@ -136,7 +136,6 @@
                         <DataTemplate x:DataType="models:Trade">
                             <ComboBox SelectedItem="{Binding StrategyType}"
                                       ItemsSource="{x:Static models:TradeLookups.StrategyTypes}"
-                                      SelectionChanged="OnEnumComboChanged"
                                       HorizontalAlignment="Stretch"/>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -147,7 +146,6 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="models:Trade">
                             <CalendarDatePicker SelectedDate="{Binding OpenDate, Converter={StaticResource DateOnlyConverter}}"
-                                                SelectedDateChanged="OnDatePickerChanged"
                                                 PlaceholderText="dd/mm/yyyy"
                                                 HorizontalAlignment="Stretch"/>
                         </DataTemplate>
@@ -159,7 +157,6 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="models:Trade">
                             <CalendarDatePicker SelectedDate="{Binding ExpirationDate, Converter={StaticResource DateOnlyConverter}}"
-                                                SelectedDateChanged="OnDatePickerChanged"
                                                 PlaceholderText="dd/mm/yyyy"
                                                 HorizontalAlignment="Stretch"/>
                         </DataTemplate>
@@ -171,24 +168,11 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="models:Trade">
                             <CalendarDatePicker SelectedDate="{Binding CloseDate, Converter={StaticResource DateOnlyConverter}}"
-                                                SelectedDateChanged="OnDatePickerChanged"
                                                 PlaceholderText="dd/mm/yyyy"
                                                 HorizontalAlignment="Stretch"/>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-
-                <!-- Days Open -->
-                <DataGridTextColumn Header="Days Open"
-                                    Binding="{ReflectionBinding DaysOpen}"
-                                    IsReadOnly="True"
-                                    Width="Auto"/>
-
-                <!-- Days to Expiration -->
-                <DataGridTextColumn Header="Days to Exp"
-                                    Binding="{ReflectionBinding DaysToExpiration}"
-                                    IsReadOnly="True"
-                                    Width="Auto"/>
 
                 <!-- Entry Price -->
                 <DataGridTextColumn Header="Entry $"
@@ -223,7 +207,6 @@
                         <DataTemplate x:DataType="models:Trade">
                             <ComboBox SelectedItem="{Binding Status}"
                                       ItemsSource="{x:Static models:TradeLookups.TradeStatuses}"
-                                      SelectionChanged="OnEnumComboChanged"
                                       Foreground="{Binding Status, Converter={StaticResource TradeStatusBrushConverter}}"
                                       HorizontalAlignment="Stretch"/>
                         </DataTemplate>

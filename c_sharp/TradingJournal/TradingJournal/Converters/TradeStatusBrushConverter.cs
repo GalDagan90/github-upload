@@ -8,7 +8,7 @@ namespace TradingJournal.Converters;
 
 /// <summary>
 /// Converts a <see cref="TradeStatus"/> value to a foreground <see cref="IBrush"/>.
-/// Open → green; Closed / Assigned → red.
+/// Open → green; Closed → red.
 /// </summary>
 public sealed class TradeStatusBrushConverter : IValueConverter
 {

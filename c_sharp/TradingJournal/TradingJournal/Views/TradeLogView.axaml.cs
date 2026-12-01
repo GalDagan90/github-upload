@@ -18,22 +18,6 @@ public partial class TradeLogView : UserControl
 
     private void OnLoadingRow(object? sender, DataGridRowEventArgs e) { }
 
-    private async void OnDatePickerChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (e.RemovedItems.Count == 0) return;
-        if (sender is CalendarDatePicker { DataContext: Trade trade } && DataContext is TradeLogViewModel vm)
-            await vm.SaveTradeAsync(trade);
-    }
-
-    // RemovedItems.Count > 0 guards against the initial binding firing SelectionChanged on load.
-    private async void OnEnumComboChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (e.RemovedItems.Count == 0) return;
-        if (sender is not ComboBox { DataContext: Trade trade }) return;
-        if (DataContext is not TradeLogViewModel vm) return;
-
-        await vm.SaveTradeAsync(trade);
-    }
 
     private async void OnRowEditEnded(object? sender, DataGridRowEditEndedEventArgs e)
     {

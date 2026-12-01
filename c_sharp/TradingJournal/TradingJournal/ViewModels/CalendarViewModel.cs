@@ -159,17 +159,15 @@ public partial class CalendarViewModel : ViewModelBase
 
     private static string FormatStrategy(StrategyType s) => s switch
     {
-        StrategyType.Stock                => "Stock",
-        StrategyType.ShortPut             => "Short Put",
-        StrategyType.ShortCall            => "Short Call",
-        StrategyType.CoveredCall          => "Covered Call",
-        StrategyType.CashSecuredPut       => "CSP",
-        StrategyType.BullPutCreditSpread  => "Bull Put",
-        StrategyType.BearCallCreditSpread => "Bear Call",
-        StrategyType.IronCondor           => "Iron Condor",
-        StrategyType.LongCall             => "Long Call",
-        StrategyType.LongPut              => "Long Put",
-        StrategyType.Custom               => "Custom",
-        _                                 => s.ToString(),
+        StrategyType.ShortPut         => "Short Put",
+        StrategyType.ShortCall        => "Short Call",
+        StrategyType.PutCreditSpread  => "Put Credit Spread",
+        StrategyType.CallCreditSpread => "Call Credit Spread",
+        StrategyType.IronCondor       => "Iron Condor",
+        StrategyType.ShortStrangle    => "Short Strangle",
+        StrategyType.LongCall         => "Long Call",
+        StrategyType.LongPut          => "Long Put",
+        StrategyType.Custom           => "Custom",
+        _                             => s.ToString(),
     };
 }
