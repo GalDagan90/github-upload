@@ -150,24 +150,10 @@ public partial class CalendarViewModel : ViewModelBase
             return new CalendarDayViewModel(date, isCurrentMonth, null, []);
 
         var summaries = trades
-            .Select(t => new TradeSummary(t.Ticker, FormatStrategy(t.StrategyType), t.GL))
+            .Select(t => new TradeSummary(t.Ticker, t.StrategyType.ToDisplayName(), t.GL))
             .ToList();
 
         return new CalendarDayViewModel(date, isCurrentMonth: true,
             trades.Sum(t => t.GL ?? 0m), summaries);
     }
-
-    private static string FormatStrategy(StrategyType s) => s switch
-    {
-        StrategyType.ShortPut         => "Short Put",
-        StrategyType.ShortCall        => "Short Call",
-        StrategyType.PutCreditSpread  => "Put Credit Spread",
-        StrategyType.CallCreditSpread => "Call Credit Spread",
-        StrategyType.IronCondor       => "Iron Condor",
-        StrategyType.ShortStrangle    => "Short Strangle",
-        StrategyType.LongCall         => "Long Call",
-        StrategyType.LongPut          => "Long Put",
-        StrategyType.Custom           => "Custom",
-        _                             => s.ToString(),
-    };
 }

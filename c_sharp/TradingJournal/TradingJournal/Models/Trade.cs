@@ -260,8 +260,38 @@ public class Trade : ObservableObject
         set => SetProperty(ref _status, value);
     }
 
-    /// <summary>Free-form market-context notes for this trade.</summary>
-    public string? Notes { get; set; }
+    private string? _notes;
+    /// <summary>Free-form, possibly multi-line market-context notes for this trade.</summary>
+    public string? Notes
+    {
+        get => _notes;
+        set
+        {
+            if (SetProperty(ref _notes, value))
+            {
+                OnPropertyChanged(nameof(NotesPreview));
+                OnPropertyChanged(nameof(HasNotes));
+            }
+        }
+    }
+
+    /// <summary>True when <see cref="Notes"/> contains any non-whitespace text.</summary>
+    public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
+
+    /// <summary>
+    /// First line of <see cref="Notes"/> (leading blank lines skipped) for one-line previews.
+    /// Empty when there are no notes. Truncation with an ellipsis is left to the view.
+    /// </summary>
+    public string NotesPreview
+    {
+        get
+        {
+            if (!HasNotes) return string.Empty;
+            var text = Notes!.TrimStart();
+            var end = text.IndexOfAny(['\r', '\n']);
+            return (end < 0 ? text : text[..end]).TrimEnd();
+        }
+    }
 
     /// <summary>
     /// Returns whether the strategy is a long (debit) strategy, i.e. one that profits when the

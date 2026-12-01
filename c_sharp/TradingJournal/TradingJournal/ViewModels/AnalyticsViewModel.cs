@@ -185,7 +185,7 @@ public partial class AnalyticsViewModel : ViewModelBase
             filtered, t => t.Ticker, t => (double)(t.GL ?? 0m));
 
         (PLByStrategySeries, PLByStrategyXAxes) = BuildBarsByGroup(
-            filtered, t => FormatStrategy(t.StrategyType), t => (double)(t.PL ?? 0m));
+            filtered, t => t.StrategyType.ToDisplayName(), t => (double)(t.PL ?? 0m));
 
         StrategiesPieSeries = BuildStrategiesPie(filtered);
 
@@ -272,7 +272,7 @@ public partial class AnalyticsViewModel : ViewModelBase
     {
         var groups = trades
             .GroupBy(t => t.StrategyType)
-            .Select(g => (Label: FormatStrategy(g.Key), Count: g.Count()))
+            .Select(g => (Label: g.Key.ToDisplayName(), Count: g.Count()))
             .OrderByDescending(x => x.Count)
             .ToList();
 
@@ -287,22 +287,6 @@ public partial class AnalyticsViewModel : ViewModelBase
             })
             .ToArray();
     }
-
-    // ── Helpers ─────────────────────────────────────────────────────────────
-
-    private static string FormatStrategy(StrategyType s) => s switch
-    {
-        StrategyType.ShortPut         => "Short Put",
-        StrategyType.ShortCall        => "Short Call",
-        StrategyType.PutCreditSpread  => "Put Credit Spread",
-        StrategyType.CallCreditSpread => "Call Credit Spread",
-        StrategyType.IronCondor       => "Iron Condor",
-        StrategyType.ShortStrangle    => "Short Strangle",
-        StrategyType.LongCall         => "Long Call",
-        StrategyType.LongPut          => "Long Put",
-        StrategyType.Custom           => "Custom",
-        _                             => s.ToString(),
-    };
 
     // ── Range commands ──────────────────────────────────────────────────────
 

@@ -10,6 +10,7 @@
         <converters:DateOnlyConverter x:Key="DateOnlyConverter"/>
         <converters:DateOnlyStringConverter x:Key="DateOnlyStringConverter"/>
         <converters:TradeStatusBrushConverter x:Key="TradeStatusBrushConverter"/>
+        <converters:StrategyTypeNameConverter x:Key="StrategyTypeNameConverter"/>
     </UserControl.Resources>
 
     <Grid RowDefinitions="Auto,*">
@@ -136,7 +137,13 @@
                         <DataTemplate x:DataType="models:Trade">
                             <ComboBox SelectedItem="{Binding StrategyType}"
                                       ItemsSource="{x:Static models:TradeLookups.StrategyTypes}"
-                                      HorizontalAlignment="Stretch"/>
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:StrategyType">
+                                        <TextBlock Text="{Binding Converter={StaticResource StrategyTypeNameConverter}}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -228,10 +235,50 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
-                <!-- Notes -->
-                <DataGridTextColumn Header="Notes"
-                                    Binding="{ReflectionBinding Notes}"
-                                    Width="*"/>
+                <!-- Notes — one-line preview; click opens the Notes Bubble editor, saved on close -->
+                <DataGridTemplateColumn Header="Notes" Width="*" MinWidth="160" IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="models:Trade">
+                            <Panel Background="Transparent"
+                                   Cursor="Hand"
+                                   Tapped="OnNotesCellTapped"
+                                   ToolTip.Tip="{Binding Notes}">
+                                <FlyoutBase.AttachedFlyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft"
+                                            Opened="OnNotesFlyoutOpened"
+                                            Closed="OnNotesFlyoutClosed">
+                                        <StackPanel Spacing="6" Width="360">
+                                            <TextBlock FontWeight="SemiBold">
+                                                <Run Text="{Binding Ticker}"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding OpenDate, StringFormat='{}{0:dd/MM/yyyy}'}"/>
+                                            </TextBlock>
+                                            <TextBox Text="{Binding Notes}"
+                                                     AcceptsReturn="True"
+                                                     TextWrapping="Wrap"
+                                                     MinHeight="180"
+                                                     MaxHeight="400"
+                                                     PlaceholderText="Market context, setup, reasons for entry/exit…"
+                                                     ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                                        </StackPanel>
+                                    </Flyout>
+                                </FlyoutBase.AttachedFlyout>
+
+                                <TextBlock Text="{Binding NotesPreview}"
+                                           IsVisible="{Binding HasNotes}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0"/>
+                                <TextBlock Text="Add note…"
+                                           IsVisible="{Binding !HasNotes}"
+                                           Opacity="0.45"
+                                           FontStyle="Italic"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0"/>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
 
             </DataGrid.Columns>
         </DataGrid>

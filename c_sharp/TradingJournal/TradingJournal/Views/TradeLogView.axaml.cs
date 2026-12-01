@@ -1,6 +1,8 @@
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using TradingJournal.Models;
 using TradingJournal.ViewModels;
@@ -17,6 +19,36 @@ public partial class TradeLogView : UserControl
     public TradeLogView() => InitializeComponent();
 
     private void OnLoadingRow(object? sender, DataGridRowEventArgs e) { }
+
+    // ── Notes Bubble ──────────────────────────────────────────────────────────
+    // Opening the attached Flyout and forwarding its Closed event to the ViewModel's save
+    // are UI wiring only — an accepted use of code-behind (see CLAUDE.md, Notes Bubble).
+
+    private void OnNotesCellTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Control cell)
+            FlyoutBase.ShowAttachedFlyout(cell);
+    }
+
+    // Focus the editor with the caret at the end once the popup is on screen.
+    private void OnNotesFlyoutOpened(object? sender, System.EventArgs e)
+    {
+        if (sender is not Flyout { Content: Panel content }) return;
+        var editor = content.Children.OfType<TextBox>().FirstOrDefault();
+        if (editor is null) return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            editor.Focus();
+            editor.CaretIndex = editor.Text?.Length ?? 0;
+        }, DispatcherPriority.Input);
+    }
+
+    private async void OnNotesFlyoutClosed(object? sender, System.EventArgs e)
+    {
+        if (sender is Flyout { Target.DataContext: Trade trade } && DataContext is TradeLogViewModel vm)
+            await vm.SaveTradeAsync(trade);
+    }
 
 
     private async void OnRowEditEnded(object? sender, DataGridRowEditEndedEventArgs e)

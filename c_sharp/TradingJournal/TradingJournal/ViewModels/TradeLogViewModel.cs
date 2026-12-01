@@ -64,7 +64,7 @@ public partial class TradeLogViewModel : ViewModelBase
         _dialogs = dialogs;
 
         StrategyFilters = Enum.GetValues<StrategyType>()
-            .Select(s => new FilterItem<StrategyType>(s, s.ToString(), ApplyFilters))
+            .Select(s => new FilterItem<StrategyType>(s, s.ToDisplayName(), ApplyFilters))
             .ToList();
 
         StatusFilters = Enum.GetValues<TradeStatus>()
