@@ -15,6 +15,9 @@ namespace TradingJournal.Services;
 /// </summary>
 public class SqliteTradeRepository : ITradeRepository
 {
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string TimeFormat = "HH:mm";
+
     private readonly string _connectionString =
         $"Data Source={DatabaseInitializer.DatabasePath}";
 
@@ -28,10 +31,10 @@ public class SqliteTradeRepository : ITradeRepository
 
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT Id, Ticker, StrategyType, Strike, OpenDate, CloseDate,
-                   ExpirationDate, EntryPrice, ClosingPrice, Quantity, Status, Notes
+            SELECT Id, Ticker, StrategyType, Strike, OpenDate, EntryTime, CloseDate, ExitTime,
+                   ExpirationDate, EntryPrice, ClosingPrice, Quantity, Fees, Status, Notes
             FROM Trades
-            ORDER BY OpenDate DESC
+            ORDER BY OpenDate DESC, EntryTime DESC
             """;
 
         await using var reader = await command.ExecuteReaderAsync();
@@ -58,11 +61,11 @@ public class SqliteTradeRepository : ITradeRepository
 
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO Trades (Ticker, StrategyType, Strike, OpenDate, CloseDate,
-                                ExpirationDate, EntryPrice, ClosingPrice, Quantity,
+            INSERT INTO Trades (Ticker, StrategyType, Strike, OpenDate, EntryTime, CloseDate, ExitTime,
+                                ExpirationDate, EntryPrice, ClosingPrice, Quantity, Fees,
                                 PL, GL, Status, Notes)
-            VALUES (@Ticker, @StrategyType, @Strike, @OpenDate, @CloseDate,
-                    @ExpirationDate, @EntryPrice, @ClosingPrice, @Quantity,
+            VALUES (@Ticker, @StrategyType, @Strike, @OpenDate, @EntryTime, @CloseDate, @ExitTime,
+                    @ExpirationDate, @EntryPrice, @ClosingPrice, @Quantity, @Fees,
                     @PL, @GL, @Status, @Notes);
             SELECT last_insert_rowid();
             """;
@@ -82,8 +85,11 @@ public class SqliteTradeRepository : ITradeRepository
         command.CommandText = """
             UPDATE Trades
             SET Ticker = @Ticker, StrategyType = @StrategyType, Strike = @Strike,
-                OpenDate = @OpenDate, CloseDate = @CloseDate, ExpirationDate = @ExpirationDate,
-                EntryPrice = @EntryPrice, ClosingPrice = @ClosingPrice, Quantity = @Quantity,
+                OpenDate = @OpenDate, EntryTime = @EntryTime,
+                CloseDate = @CloseDate, ExitTime = @ExitTime,
+                ExpirationDate = @ExpirationDate,
+                EntryPrice = @EntryPrice, ClosingPrice = @ClosingPrice,
+                Quantity = @Quantity, Fees = @Fees,
                 PL = @PL, GL = @GL, Status = @Status, Notes = @Notes
             WHERE Id = @Id
             """;
@@ -113,19 +119,17 @@ public class SqliteTradeRepository : ITradeRepository
         cmd.Parameters.AddWithValue("@Ticker", t.Ticker);
         cmd.Parameters.AddWithValue("@StrategyType", (int)t.StrategyType);
         cmd.Parameters.AddWithValue("@Strike", (object?)t.Strike ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@OpenDate", t.OpenDate.ToString("yyyy-MM-dd"));
-        cmd.Parameters.AddWithValue("@CloseDate",
-            t.CloseDate is DateOnly cd ? cd.ToString("yyyy-MM-dd") : DBNull.Value);
-        cmd.Parameters.AddWithValue("@ExpirationDate", t.ExpirationDate.ToString("yyyy-MM-dd"));
-        cmd.Parameters.AddWithValue("@EntryPrice",
-            t.EntryPrice.ToString(CultureInfo.InvariantCulture));
-        cmd.Parameters.AddWithValue("@ClosingPrice",
-            t.ClosingPrice is decimal cp ? cp.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@OpenDate", FormatDate(t.OpenDate));
+        cmd.Parameters.AddWithValue("@EntryTime", t.EntryTime is TimeOnly et ? FormatTime(et) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@CloseDate", t.CloseDate is DateOnly cd ? FormatDate(cd) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@ExitTime", t.ExitTime is TimeOnly xt ? FormatTime(xt) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@ExpirationDate", FormatDate(t.ExpirationDate));
+        cmd.Parameters.AddWithValue("@EntryPrice", FormatDecimal(t.EntryPrice));
+        cmd.Parameters.AddWithValue("@ClosingPrice", t.ClosingPrice is decimal cp ? FormatDecimal(cp) : DBNull.Value);
         cmd.Parameters.AddWithValue("@Quantity", t.Quantity);
-        cmd.Parameters.AddWithValue("@PL",
-            t.PL is decimal pl ? pl.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
-        cmd.Parameters.AddWithValue("@GL",
-            t.GL is decimal gl ? gl.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@Fees", FormatDecimal(t.Fees));
+        cmd.Parameters.AddWithValue("@PL", t.PL is decimal pl ? FormatDecimal(pl) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@GL", t.GL is decimal gl ? FormatDecimal(gl) : DBNull.Value);
         cmd.Parameters.AddWithValue("@Status", (int)t.Status);
         cmd.Parameters.AddWithValue("@Notes", (object?)t.Notes ?? DBNull.Value);
     }
@@ -141,17 +145,29 @@ public class SqliteTradeRepository : ITradeRepository
         StrategyType   = (StrategyType)r.GetInt32(2),
         Strike         = r.IsDBNull(3) ? null : r.GetString(3),
         OpenDate       = ParseDate(r.GetString(4)),
-        CloseDate      = r.IsDBNull(5) ? null : ParseDate(r.GetString(5)),
-        ExpirationDate = ParseDate(r.GetString(6)),
-        EntryPrice     = ParseDecimal(r.GetString(7)),
-        ClosingPrice   = r.IsDBNull(8) ? null : ParseDecimal(r.GetString(8)),
-        Quantity       = r.GetInt32(9),
-        Status         = (TradeStatus)r.GetInt32(10),
-        Notes          = r.IsDBNull(11) ? null : r.GetString(11),
+        EntryTime      = r.IsDBNull(5) ? null : ParseTime(r.GetString(5)),
+        CloseDate      = r.IsDBNull(6) ? null : ParseDate(r.GetString(6)),
+        ExitTime       = r.IsDBNull(7) ? null : ParseTime(r.GetString(7)),
+        ExpirationDate = ParseDate(r.GetString(8)),
+        EntryPrice     = ParseDecimal(r.GetString(9)),
+        ClosingPrice   = r.IsDBNull(10) ? null : ParseDecimal(r.GetString(10)),
+        Quantity       = r.GetInt32(11),
+        Fees           = ParseDecimal(r.GetString(12)),
+        Status         = (TradeStatus)r.GetInt32(13),
+        Notes          = r.IsDBNull(14) ? null : r.GetString(14),
     };
 
+    private static string FormatDate(DateOnly d) => d.ToString(DateFormat, CultureInfo.InvariantCulture);
+
+    private static string FormatTime(TimeOnly t) => t.ToString(TimeFormat, CultureInfo.InvariantCulture);
+
+    private static string FormatDecimal(decimal d) => d.ToString(CultureInfo.InvariantCulture);
+
     private static DateOnly ParseDate(string s) =>
-        DateOnly.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DateOnly.ParseExact(s, DateFormat, CultureInfo.InvariantCulture);
+
+    private static TimeOnly ParseTime(string s) =>
+        TimeOnly.ParseExact(s, TimeFormat, CultureInfo.InvariantCulture);
 
     private static decimal ParseDecimal(string s) =>
         decimal.Parse(s, CultureInfo.InvariantCulture);
