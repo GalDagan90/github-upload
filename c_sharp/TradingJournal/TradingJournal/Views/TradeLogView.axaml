@@ -102,6 +102,7 @@
         <DataGrid x:Name="TradesGrid"
                   ItemsSource="{Binding FilteredTrades}"
                   SelectedItem="{Binding SelectedTrade}"
+                  SelectionChanged="OnGridSelectionChanged"
                   RowEditEnded="OnRowEditEnded"
                   LoadingRow="OnLoadingRow"
                   PointerPressed="OnDataGridPointerPressed"
@@ -113,6 +114,10 @@
 
             <DataGrid.ContextMenu>
                 <ContextMenu>
+                    <MenuItem Header="Duplicate Trade"
+                              Command="{ReflectionBinding DuplicateTradeCommand}"
+                              CommandParameter="{ReflectionBinding SelectedTrade}"/>
+                    <Separator/>
                     <MenuItem Header="Delete Trade"
                               Command="{ReflectionBinding DeleteTradeCommand}"
                               CommandParameter="{ReflectionBinding SelectedTrade}"/>

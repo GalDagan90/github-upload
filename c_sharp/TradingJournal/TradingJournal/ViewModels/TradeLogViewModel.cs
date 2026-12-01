@@ -222,16 +222,52 @@ public partial class TradeLogViewModel : ViewModelBase
     [RelayCommand]
     private async Task AddTradeAsync()
     {
-        var trade = new Trade
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        await InsertAndSelectAsync(new Trade
         {
             Ticker = "NEW",
             StrategyType = StrategyType.ShortPut,
-            OpenDate = DateOnly.FromDateTime(DateTime.Today),
-            ExpirationDate = DateOnly.FromDateTime(DateTime.Today),
+            OpenDate = today,
+            ExpirationDate = today,
             Status = TradeStatus.Open,
             Quantity = 1,
             EntryPrice = 0m,
-        };
+        });
+    }
+
+    /// <summary>
+    /// Creates a new open trade for today that repeats the source trade's setup
+    /// (Ticker, Strategy, Strike(s) and Contracts). Every other field starts empty, Fees = 0.
+    /// The copy is saved immediately, then selected so it can be filled in.
+    /// </summary>
+    /// <param name="source">Trade to copy. Does nothing when <see langword="null"/>.</param>
+    [RelayCommand]
+    private async Task DuplicateTradeAsync(Trade? source)
+    {
+        if (source is null) return;
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        await InsertAndSelectAsync(new Trade
+        {
+            Ticker = source.Ticker,
+            StrategyType = source.StrategyType,
+            Strike = source.Strike,
+            Quantity = source.Quantity,
+            OpenDate = today,
+            ExpirationDate = today,
+            Status = TradeStatus.Open,
+            EntryPrice = 0m,
+            Fees = 0m,
+        });
+    }
+
+    /// <summary>
+    /// Saves a new trade to the database, adds it to the grid, broadcasts
+    /// <see cref="TradesChangedMessage"/>, and selects it (the View scrolls the selection into view).
+    /// </summary>
+    /// <param name="trade">The unsaved trade to insert.</param>
+    private async Task InsertAndSelectAsync(Trade trade)
+    {
         try
         {
             trade.Id = await _repository.AddAsync(trade);

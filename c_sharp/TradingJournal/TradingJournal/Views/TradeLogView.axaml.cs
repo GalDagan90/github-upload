@@ -20,6 +20,14 @@ public partial class TradeLogView : UserControl
 
     private void OnLoadingRow(object? sender, DataGridRowEventArgs e) { }
 
+    // Keeps the selected row visible — e.g. a trade just added or duplicated by the ViewModel,
+    // which may land below the visible part of the grid.
+    private void OnGridSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is DataGrid { SelectedItem: { } item } grid)
+            grid.ScrollIntoView(item, null);
+    }
+
     // ── Notes Bubble ──────────────────────────────────────────────────────────
     // Opening the attached Flyout and forwarding its Closed event to the ViewModel's save
     // are UI wiring only — an accepted use of code-behind (see CLAUDE.md, Notes Bubble).
