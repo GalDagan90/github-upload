@@ -152,22 +152,32 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
-                <!-- Expiration Date -->
-                <DataGridTemplateColumn Header="Exp Date" Width="Auto">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate x:DataType="models:Trade">
-                            <CalendarDatePicker SelectedDate="{Binding ExpirationDate, Converter={StaticResource DateOnlyConverter}}"
-                                                PlaceholderText="dd/mm/yyyy"
-                                                HorizontalAlignment="Stretch"/>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+                <!-- Entry Time (HH:mm, US Eastern) -->
+                <DataGridTextColumn Header="Entry Time"
+                                    Binding="{ReflectionBinding EntryTimeText}"
+                                    Width="Auto"/>
 
                 <!-- Close Date -->
                 <DataGridTemplateColumn Header="Close Date" Width="Auto">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="models:Trade">
                             <CalendarDatePicker SelectedDate="{Binding CloseDate, Converter={StaticResource DateOnlyConverter}}"
+                                                PlaceholderText="dd/mm/yyyy"
+                                                HorizontalAlignment="Stretch"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <!-- Exit Time (HH:mm, US Eastern) -->
+                <DataGridTextColumn Header="Exit Time"
+                                    Binding="{ReflectionBinding ExitTimeText}"
+                                    Width="Auto"/>
+
+                <!-- Expiration Date — follows Open Date for 0DTE; change only for 1DTE -->
+                <DataGridTemplateColumn Header="Exp Date" Width="Auto">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="models:Trade">
+                            <CalendarDatePicker SelectedDate="{Binding ExpirationDate, Converter={StaticResource DateOnlyConverter}}"
                                                 PlaceholderText="dd/mm/yyyy"
                                                 HorizontalAlignment="Stretch"/>
                         </DataTemplate>
@@ -184,9 +194,14 @@
                                     Binding="{ReflectionBinding ClosingPrice}"
                                     Width="Auto"/>
 
-                <!-- Quantity -->
-                <DataGridTextColumn Header="Qty"
+                <!-- Contracts -->
+                <DataGridTextColumn Header="Contracts"
                                     Binding="{ReflectionBinding Quantity}"
+                                    Width="Auto"/>
+
+                <!-- Fees (total for the trade, open + close) -->
+                <DataGridTextColumn Header="Fees ($)"
+                                    Binding="{ReflectionBinding Fees}"
                                     Width="Auto"/>
 
                 <!-- P/L -->

@@ -148,17 +148,33 @@ public partial class TradeLogViewModel : ViewModelBase
     /// PropertyChanged only fires when the user's edit writes to the trade — not when a row
     /// is loaded or recycled by the grid — so this never triggers spurious saves.
     /// </summary>
+    /// <remarks>
+    /// One edit can change several properties at once (e.g. changing the open date of a 0DTE trade
+    /// also moves its expiration date). <see cref="Task.Yield"/> defers the save until the current
+    /// edit has finished, and <see cref="_pendingSaves"/> collapses those changes into a single save.
+    /// </remarks>
     private async void OnTradePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is Trade trade && e.PropertyName is not null && AutoSaveProperties.Contains(e.PropertyName))
-            await SaveTradeAsync(trade);
+        if (sender is not Trade trade || e.PropertyName is null || !AutoSaveProperties.Contains(e.PropertyName))
+            return;
+
+        if (!_pendingSaves.Add(trade))
+            return;
+
+        await Task.Yield();
+        _pendingSaves.Remove(trade);
+        await SaveTradeAsync(trade);
     }
+
+    /// <summary>Trades with an auto-save already queued for the current edit.</summary>
+    private readonly HashSet<Trade> _pendingSaves = [];
 
     /// <summary>
     /// Validates a trade before it is persisted.
-    /// Open trades are always considered valid — incomplete fields are expected while a position is live.
-    /// Closed trades must have all fields required to compute P/L and appear correctly
-    /// in Analytics and the Calendar.
+    /// On every save, a typed entry/exit time that is not a valid <c>HH:mm</c> time is rejected.
+    /// Beyond that, open trades are saved permissively — incomplete fields are expected while a
+    /// position is live. Closed trades must have all fields required to compute P/L and appear
+    /// correctly in Analytics and the Calendar.
     /// </summary>
     /// <param name="trade">The trade to validate.</param>
     /// <returns>
@@ -166,6 +182,11 @@ public partial class TradeLogViewModel : ViewModelBase
     /// </returns>
     private static string? Validate(Trade trade)
     {
+        if (trade.HasInvalidEntryTimeText)
+            return $"Entry time \"{trade.EntryTimeText}\" is not valid. Use 24h HH:mm, e.g. 10:32.";
+        if (trade.HasInvalidExitTimeText)
+            return $"Exit time \"{trade.ExitTimeText}\" is not valid. Use 24h HH:mm, e.g. 15:45.";
+
         if (trade.Status == TradeStatus.Open)
             return null;
 
@@ -174,13 +195,25 @@ public partial class TradeLogViewModel : ViewModelBase
         if (trade.EntryPrice < 0)
             return "Entry price must be zero or greater.";
         if (trade.Quantity <= 0)
-            return "Quantity must be greater than zero.";
+            return "Contracts must be greater than zero.";
+        if (trade.Fees < 0)
+            return "Fees must be zero or greater.";
         if (trade.ClosingPrice is null)
             return "Closing price is required for closed trades.";
         if (trade.CloseDate is null)
             return "Close date is required for closed trades.";
         if (trade.CloseDate < trade.OpenDate)
             return "Close date must be on or after the open date.";
+        if (trade.EntryTime is null)
+            return "Entry time is required for closed trades.";
+        if (trade.ExitTime is null)
+            return "Exit time is required for closed trades.";
+        if (trade.CloseDate == trade.OpenDate && trade.ExitTime < trade.EntryTime)
+            return "Exit time must be at or after the entry time for a same-day trade.";
+        if (trade.ExpirationDate < trade.OpenDate)
+            return "Expiration date must be on or after the open date.";
+        if (trade.CloseDate > trade.ExpirationDate)
+            return "Close date must be on or before the expiration date.";
 
         return null;
     }

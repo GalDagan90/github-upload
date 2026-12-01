@@ -458,6 +458,7 @@ The original options/stock journal (v1) is complete. This is the upgrade to the 
   - EntryTime and ExitTime must not be null and must parse as `HH:mm`
   - If CloseDate == OpenDate, ExitTime must be ≥ EntryTime
   - ExpirationDate must be ≥ OpenDate
+  - CloseDate must be ≤ ExpirationDate (an option can't be closed after it expires)
 - On all saves (any status), a non-empty Entry/Exit Time that fails to parse is rejected
 
 ### Empty States (UX)

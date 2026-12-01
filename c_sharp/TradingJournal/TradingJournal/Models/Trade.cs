@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TradingJournal.Models;
@@ -42,11 +43,25 @@ public class Trade : ObservableObject
     public string? Strike { get; set; }
 
     private DateOnly _openDate;
-    /// <summary>Date the position was opened.</summary>
+    /// <summary>
+    /// Date the position was opened. When the expiration date currently equals the open date
+    /// (a 0DTE trade), changing the open date moves the expiration date with it.
+    /// </summary>
     public DateOnly OpenDate
     {
         get => _openDate;
-        set => SetProperty(ref _openDate, value);
+        set
+        {
+            if (_openDate == value) return;
+            var expirationFollows = _expirationDate == _openDate;
+            _openDate = value;
+            if (expirationFollows)
+                _expirationDate = value;
+
+            OnPropertyChanged(nameof(OpenDate));
+            if (expirationFollows)
+                OnPropertyChanged(nameof(ExpirationDate));
+        }
     }
 
     private TimeOnly? _entryTime;
@@ -54,8 +69,39 @@ public class Trade : ObservableObject
     public TimeOnly? EntryTime
     {
         get => _entryTime;
-        set => SetProperty(ref _entryTime, value);
+        set
+        {
+            if (SetProperty(ref _entryTime, value))
+                OnPropertyChanged(nameof(EntryTimeText));
+        }
     }
+
+    private string? _invalidEntryTimeText;
+    /// <summary>
+    /// Text form of <see cref="EntryTime"/> for the grid's text cell (<c>HH:mm</c>).
+    /// Valid input (<c>H:mm</c>) or empty text updates <see cref="EntryTime"/>; invalid input is kept
+    /// as typed so it stays visible, and <see cref="EntryTime"/> is left unchanged.
+    /// </summary>
+    public string? EntryTimeText
+    {
+        get => _invalidEntryTimeText ?? FormatTime(EntryTime);
+        set
+        {
+            if (TryParseTime(value, out var time))
+            {
+                _invalidEntryTimeText = null;
+                EntryTime = time;
+            }
+            else
+            {
+                _invalidEntryTimeText = value;
+            }
+            OnPropertyChanged(nameof(EntryTimeText));
+        }
+    }
+
+    /// <summary>True when the last text typed for the entry time could not be parsed.</summary>
+    public bool HasInvalidEntryTimeText => _invalidEntryTimeText is not null;
 
     private DateOnly? _closeDate;
     /// <summary>Date the position was closed. Null when the position is still open.</summary>
@@ -70,8 +116,38 @@ public class Trade : ObservableObject
     public TimeOnly? ExitTime
     {
         get => _exitTime;
-        set => SetProperty(ref _exitTime, value);
+        set
+        {
+            if (SetProperty(ref _exitTime, value))
+                OnPropertyChanged(nameof(ExitTimeText));
+        }
     }
+
+    private string? _invalidExitTimeText;
+    /// <summary>
+    /// Text form of <see cref="ExitTime"/> for the grid's text cell (<c>HH:mm</c>).
+    /// Behaves like <see cref="EntryTimeText"/>.
+    /// </summary>
+    public string? ExitTimeText
+    {
+        get => _invalidExitTimeText ?? FormatTime(ExitTime);
+        set
+        {
+            if (TryParseTime(value, out var time))
+            {
+                _invalidExitTimeText = null;
+                ExitTime = time;
+            }
+            else
+            {
+                _invalidExitTimeText = value;
+            }
+            OnPropertyChanged(nameof(ExitTimeText));
+        }
+    }
+
+    /// <summary>True when the last text typed for the exit time could not be parsed.</summary>
+    public bool HasInvalidExitTimeText => _invalidExitTimeText is not null;
 
     private DateOnly _expirationDate;
     /// <summary>
@@ -195,4 +271,28 @@ public class Trade : ObservableObject
     /// <returns><see langword="true"/> for Long Call and Long Put; otherwise <see langword="false"/>.</returns>
     public static bool IsLongStrategy(StrategyType strategy) =>
         strategy is StrategyType.LongCall or StrategyType.LongPut;
+
+    /// <summary>
+    /// Parses a time of day typed as 24h <c>H:mm</c> (e.g. "9:45" or "10:32").
+    /// Empty or whitespace text is valid and means "no time".
+    /// </summary>
+    /// <param name="text">The text to parse.</param>
+    /// <param name="time">The parsed time, or <see langword="null"/> for empty text or a parse failure.</param>
+    /// <returns><see langword="true"/> when the text is empty or a valid time; otherwise <see langword="false"/>.</returns>
+    public static bool TryParseTime(string? text, out TimeOnly? time)
+    {
+        time = null;
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+
+        if (!TimeOnly.TryParseExact(text.Trim(), "H:mm", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsed))
+            return false;
+
+        time = parsed;
+        return true;
+    }
+
+    private static string? FormatTime(TimeOnly? time) =>
+        time?.ToString("HH:mm", CultureInfo.InvariantCulture);
 }
