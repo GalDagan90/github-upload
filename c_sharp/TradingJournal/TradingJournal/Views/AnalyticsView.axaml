@@ -61,38 +61,70 @@
             </StackPanel>
 
             <!-- ── Summary Stats Row ── -->
-            <StackPanel Orientation="Horizontal" Spacing="12">
+            <WrapPanel>
+                <WrapPanel.Styles>
+                    <Style Selector="WrapPanel > Border">
+                        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="CornerRadius" Value="8"/>
+                        <Setter Property="Padding" Value="20,14"/>
+                        <Setter Property="MinWidth" Value="150"/>
+                        <Setter Property="Margin" Value="0,0,12,12"/>
+                    </Style>
+                </WrapPanel.Styles>
 
-                <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="20,14" MinWidth="180">
+                <Border>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Total P/L" FontSize="12" Opacity="0.6"/>
-                        <TextBlock Text="{Binding TotalPLFormatted}"
+                        <TextBlock Text="Net G/L" FontSize="12" Opacity="0.6"/>
+                        <TextBlock Text="{Binding NetGLFormatted}"
                                    FontSize="22" FontWeight="SemiBold"
-                                   Foreground="{Binding TotalPL, Converter={StaticResource SignBrushConverter}}"/>
+                                   Foreground="{Binding NetGL, Converter={StaticResource SignBrushConverter}}"/>
                     </StackPanel>
                 </Border>
 
-                <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="20,14" MinWidth="180">
+                <Border>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Total G/L" FontSize="12" Opacity="0.6"/>
-                        <TextBlock Text="{Binding TotalGLFormatted}"
-                                   FontSize="22" FontWeight="SemiBold"
-                                   Foreground="{Binding TotalGL, Converter={StaticResource SignBrushConverter}}"/>
+                        <TextBlock Text="Total Fees" FontSize="12" Opacity="0.6"/>
+                        <TextBlock Text="{Binding TotalFeesFormatted}"
+                                   FontSize="22" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Border>
 
-                <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="20,14" MinWidth="140">
+                <Border>
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Total Trades" FontSize="12" Opacity="0.6"/>
+                        <TextBlock Text="Trades" FontSize="12" Opacity="0.6"/>
                         <TextBlock Text="{Binding TotalTradesFormatted}"
                                    FontSize="22" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Border>
 
-            </StackPanel>
+                <Border>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Win Rate" FontSize="12" Opacity="0.6"/>
+                        <TextBlock Text="{Binding WinRateFormatted}"
+                                   FontSize="22" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Average Win" FontSize="12" Opacity="0.6"/>
+                        <TextBlock Text="{Binding AverageWinFormatted}"
+                                   FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{Binding AverageWin, Converter={StaticResource SignBrushConverter}}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Average Loss" FontSize="12" Opacity="0.6"/>
+                        <TextBlock Text="{Binding AverageLossFormatted}"
+                                   FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{Binding AverageLoss, Converter={StaticResource SignBrushConverter}}"/>
+                    </StackPanel>
+                </Border>
+
+            </WrapPanel>
 
             <!-- ── Empty state ── -->
             <TextBlock Text="No closed trades match the current filters."

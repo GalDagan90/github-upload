@@ -17,7 +17,7 @@ namespace TradingJournal.ViewModels;
 
 /// <summary>
 /// ViewModel for the Analytics tab.
-/// Loads closed/assigned trades from the database, applies date-range and ticker filters,
+/// Loads closed trades from the database, applies date-range and ticker filters,
 /// and exposes summary stats and chart series. Subscribes to <see cref="TradesChangedMessage"/>
 /// so it stays in sync with the Trade Log tab without polling or shared state.
 /// </summary>
@@ -63,29 +63,52 @@ public partial class AnalyticsViewModel : ViewModelBase
 
     // ── Summary stats ───────────────────────────────────────────────────────
 
-    /// <summary>Raw total P/L — used for sign-based foreground colour binding.</summary>
-    public decimal TotalPL { get; private set; }
+    /// <summary>Sum of net G/L (after fees) across filtered closed trades.</summary>
+    public decimal NetGL { get; private set; }
 
-    /// <summary>Raw total G/L — used for sign-based foreground colour binding.</summary>
-    public decimal TotalGL { get; private set; }
+    /// <summary>Sum of fees across filtered closed trades.</summary>
+    public decimal TotalFees { get; private set; }
 
-    /// <summary>Count of filtered closed/assigned trades.</summary>
+    /// <summary>Count of filtered closed trades.</summary>
     public int TotalTrades { get; private set; }
 
-    /// <summary>True when no closed/assigned trades match the current filters — drives the empty state message.</summary>
+    /// <summary>Count of filtered closed trades with G/L &gt; 0.</summary>
+    public int WinningTrades { get; private set; }
+
+    /// <summary>Mean G/L of winning trades; null when there are none.</summary>
+    public decimal? AverageWin { get; private set; }
+
+    /// <summary>Mean G/L of losing trades; null when there are none.</summary>
+    public decimal? AverageLoss { get; private set; }
+
+    /// <summary>True when no closed trades match the current filters — drives the empty state message.</summary>
     public bool HasNoTrades => TotalTrades == 0;
 
-    /// <summary>True when at least one closed/assigned trade matches — drives chart visibility.</summary>
+    /// <summary>True when at least one closed trade matches — drives chart visibility.</summary>
     public bool HasTrades => TotalTrades > 0;
 
-    /// <summary>Formatted total P/L for display (e.g. "$1,234.56").</summary>
-    public string TotalPLFormatted     => $"${TotalPL:N2}";
+    /// <summary>Formatted net G/L for display (e.g. "$1,234.56" or "-$80.00").</summary>
+    public string NetGLFormatted       => FormatCurrency(NetGL);
 
-    /// <summary>Formatted total G/L for display (e.g. "$3,200.00").</summary>
-    public string TotalGLFormatted     => $"${TotalGL:N2}";
+    /// <summary>Formatted total fees for display.</summary>
+    public string TotalFeesFormatted   => FormatCurrency(TotalFees);
 
     /// <summary>Formatted trade count for display.</summary>
     public string TotalTradesFormatted => TotalTrades.ToString();
+
+    /// <summary>Win rate as "0.0%", or "—" when there are no trades.</summary>
+    public string WinRateFormatted => TotalTrades == 0
+        ? "—"
+        : $"{(decimal)WinningTrades / TotalTrades * 100m:0.0}%";
+
+    /// <summary>Formatted average win, or "—" when there are no winning trades.</summary>
+    public string AverageWinFormatted  => AverageWin is { } w ? FormatCurrency(w) : "—";
+
+    /// <summary>Formatted average loss, or "—" when there are no losing trades.</summary>
+    public string AverageLossFormatted => AverageLoss is { } l ? FormatCurrency(l) : "—";
+
+    private static string FormatCurrency(decimal value) =>
+        value < 0 ? $"-${Math.Abs(value):N2}" : $"${value:N2}";
 
     // ── Chart series ────────────────────────────────────────────────────────
 
@@ -131,7 +154,7 @@ public partial class AnalyticsViewModel : ViewModelBase
             async (_, _) => await ReloadAsync());
     }
 
-    /// <summary>Loads all closed/assigned trades from the database and computes initial stats and charts.</summary>
+    /// <summary>Loads all closed trades from the database and computes initial stats and charts.</summary>
     public async Task InitializeAsync() => await ReloadAsync();
 
     private async Task ReloadAsync()
@@ -140,7 +163,7 @@ public partial class AnalyticsViewModel : ViewModelBase
         {
             var all = await _repository.GetAllAsync();
             _closedTrades = all
-                .Where(t => t.Status != TradeStatus.Open && t.CloseDate.HasValue)
+                .Where(t => t.Status == TradeStatus.Closed && t.CloseDate.HasValue)
                 .ToList();
             Refresh();
         }
@@ -162,16 +185,29 @@ public partial class AnalyticsViewModel : ViewModelBase
 
     private void RefreshStats(List<Trade> filtered)
     {
-        TotalPL     = filtered.Sum(t => t.PL ?? 0m);
-        TotalGL     = filtered.Sum(t => t.GL ?? 0m);
-        TotalTrades = filtered.Count;
+        var gls    = filtered.Select(t => t.GL ?? 0m).ToList();
+        var wins   = gls.Where(g => g > 0m).ToList();
+        var losses = gls.Where(g => g < 0m).ToList();
 
-        OnPropertyChanged(nameof(TotalPL));
-        OnPropertyChanged(nameof(TotalGL));
+        NetGL         = gls.Sum();
+        TotalFees     = filtered.Sum(t => t.Fees);
+        TotalTrades   = filtered.Count;
+        WinningTrades = wins.Count;
+        AverageWin    = wins.Count   > 0 ? wins.Average()   : null;
+        AverageLoss   = losses.Count > 0 ? losses.Average() : null;
+
+        OnPropertyChanged(nameof(NetGL));
+        OnPropertyChanged(nameof(TotalFees));
         OnPropertyChanged(nameof(TotalTrades));
-        OnPropertyChanged(nameof(TotalPLFormatted));
-        OnPropertyChanged(nameof(TotalGLFormatted));
+        OnPropertyChanged(nameof(WinningTrades));
+        OnPropertyChanged(nameof(AverageWin));
+        OnPropertyChanged(nameof(AverageLoss));
+        OnPropertyChanged(nameof(NetGLFormatted));
+        OnPropertyChanged(nameof(TotalFeesFormatted));
         OnPropertyChanged(nameof(TotalTradesFormatted));
+        OnPropertyChanged(nameof(WinRateFormatted));
+        OnPropertyChanged(nameof(AverageWinFormatted));
+        OnPropertyChanged(nameof(AverageLossFormatted));
         OnPropertyChanged(nameof(HasNoTrades));
         OnPropertyChanged(nameof(HasTrades));
     }
