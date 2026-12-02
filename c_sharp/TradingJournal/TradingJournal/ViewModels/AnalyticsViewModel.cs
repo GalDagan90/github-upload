@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -118,23 +119,40 @@ public partial class AnalyticsViewModel : ViewModelBase
         new Axis { Labeler = value => $"${value:N0}", TextSize = 11 }
     ];
 
-    /// <summary>Per-ticker sum of P/L — green for gains, red for losses.</summary>
-    public ISeries[] PLByTickerSeries { get; private set; } = [];
+    /// <summary>Faint horizontal line at $0 — used on the Equity Curve.</summary>
+    public RectangularSection[] ZeroLineSections { get; } =
+    [
+        new RectangularSection
+        {
+            Yi     = 0,
+            Yj     = 0,
+            Stroke = new SolidColorPaint(SKColors.Gray.WithAlpha(140)) { StrokeThickness = 1 },
+        }
+    ];
 
-    /// <summary>X-axis labels for the P/L by Ticker chart.</summary>
-    public Axis[] PLByTickerXAxes { get; private set; } = [new Axis()];
+    /// <summary>Cumulative net G/L, one point per closed trade (by CloseDate, then ExitTime).</summary>
+    public ISeries[] EquityCurveSeries { get; private set; } = [];
 
-    /// <summary>Per-ticker sum of G/L — green for gains, red for losses.</summary>
+    /// <summary>X-axis (close-date labels) for the Equity Curve chart.</summary>
+    public Axis[] EquityCurveXAxes { get; private set; } = [new Axis()];
+
+    /// <summary>Net G/L summed per weekday, Mon–Fri.</summary>
+    public ISeries[] GLByDayOfWeekSeries { get; private set; } = [];
+
+    /// <summary>X-axis (Mon–Fri labels) for the G/L by Day of Week chart.</summary>
+    public Axis[] GLByDayOfWeekXAxes { get; private set; } = [new Axis()];
+
+    /// <summary>Net G/L summed per strategy type.</summary>
+    public ISeries[] GLByStrategySeries { get; private set; } = [];
+
+    /// <summary>X-axis labels for the G/L by Strategy chart.</summary>
+    public Axis[] GLByStrategyXAxes { get; private set; } = [new Axis()];
+
+    /// <summary>Net G/L summed per ticker.</summary>
     public ISeries[] GLByTickerSeries { get; private set; } = [];
 
     /// <summary>X-axis labels for the G/L by Ticker chart.</summary>
     public Axis[] GLByTickerXAxes { get; private set; } = [new Axis()];
-
-    /// <summary>Per-strategy sum of P/L — green for gains, red for losses.</summary>
-    public ISeries[] PLByStrategySeries { get; private set; } = [];
-
-    /// <summary>X-axis labels for the P/L by Strategy chart.</summary>
-    public Axis[] PLByStrategyXAxes { get; private set; } = [new Axis()];
 
     /// <summary>Strategy distribution — one pie slice per strategy sized by trade count.</summary>
     public ISeries[] StrategiesPieSeries { get; private set; } = [];
@@ -214,23 +232,26 @@ public partial class AnalyticsViewModel : ViewModelBase
 
     private void RefreshCharts(List<Trade> filtered)
     {
-        (PLByTickerSeries, PLByTickerXAxes) = BuildBarsByGroup(
-            filtered, t => t.Ticker, t => (double)(t.PL ?? 0m));
+        (EquityCurveSeries, EquityCurveXAxes) = BuildEquityCurve(filtered);
+
+        (GLByDayOfWeekSeries, GLByDayOfWeekXAxes) = BuildGLByDayOfWeek(filtered);
+
+        (GLByStrategySeries, GLByStrategyXAxes) = BuildBarsByGroup(
+            filtered, t => t.StrategyType.ToDisplayName(), t => (double)(t.GL ?? 0m));
 
         (GLByTickerSeries, GLByTickerXAxes) = BuildBarsByGroup(
             filtered, t => t.Ticker, t => (double)(t.GL ?? 0m));
 
-        (PLByStrategySeries, PLByStrategyXAxes) = BuildBarsByGroup(
-            filtered, t => t.StrategyType.ToDisplayName(), t => (double)(t.PL ?? 0m));
-
         StrategiesPieSeries = BuildStrategiesPie(filtered);
 
-        OnPropertyChanged(nameof(PLByTickerSeries));
-        OnPropertyChanged(nameof(PLByTickerXAxes));
+        OnPropertyChanged(nameof(EquityCurveSeries));
+        OnPropertyChanged(nameof(EquityCurveXAxes));
+        OnPropertyChanged(nameof(GLByDayOfWeekSeries));
+        OnPropertyChanged(nameof(GLByDayOfWeekXAxes));
+        OnPropertyChanged(nameof(GLByStrategySeries));
+        OnPropertyChanged(nameof(GLByStrategyXAxes));
         OnPropertyChanged(nameof(GLByTickerSeries));
         OnPropertyChanged(nameof(GLByTickerXAxes));
-        OnPropertyChanged(nameof(PLByStrategySeries));
-        OnPropertyChanged(nameof(PLByStrategyXAxes));
         OnPropertyChanged(nameof(StrategiesPieSeries));
     }
 
@@ -265,6 +286,92 @@ public partial class AnalyticsViewModel : ViewModelBase
 
     // ── Chart builders ──────────────────────────────────────────────────────
 
+    // New paint per series — LiveCharts paints should not be shared between charts.
+    private static SolidColorPaint BarBlue => new(SKColor.Parse("#2563EB"));
+
+    private static (ISeries[], Axis[]) BuildEquityCurve(List<Trade> trades)
+    {
+        var ordered = trades
+            .OrderBy(t => t.CloseDate!.Value)
+            .ThenBy(t => t.ExitTime ?? TimeOnly.MaxValue)
+            .ToList();
+
+        if (ordered.Count == 0)
+            return ([new LineSeries<ObservableValue> { Values = [] }], [new Axis()]);
+
+        var running = 0m;
+        var values  = new ObservableValue[ordered.Count];
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            running  += ordered[i].GL ?? 0m;
+            values[i] = new ObservableValue((double)running);
+        }
+
+        ISeries[] series =
+        [
+            new LineSeries<ObservableValue>
+            {
+                Values         = values,
+                Name           = "Net G/L",
+                Fill           = null,
+                Stroke         = new SolidColorPaint(SKColor.Parse("#2563EB")) { StrokeThickness = 2 },
+                GeometrySize   = 6,
+                GeometryFill   = new SolidColorPaint(SKColor.Parse("#2563EB")),
+                GeometryStroke = new SolidColorPaint(SKColor.Parse("#2563EB")) { StrokeThickness = 1 },
+                LineSmoothness = 0,
+            }
+        ];
+
+        Axis[] xAxes =
+        [
+            new Axis
+            {
+                Labels = ordered
+                    .Select(t => t.CloseDate!.Value.ToString("MM/dd", CultureInfo.InvariantCulture))
+                    .ToArray(),
+                TextSize       = 11,
+                LabelsRotation = -45,
+            }
+        ];
+
+        return (series, xAxes);
+    }
+
+    private static readonly DayOfWeek[] Weekdays =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+
+    private static (ISeries[], Axis[]) BuildGLByDayOfWeek(List<Trade> trades)
+    {
+        // Always five bars (Mon–Fri), even for weekdays with no trades. Labels are fixed English
+        // abbreviations so they don't follow the system locale.
+        var values = Weekdays
+            .Select(d => new ObservableValue((double)trades
+                .Where(t => t.CloseDate!.Value.DayOfWeek == d)
+                .Sum(t => t.GL ?? 0m)))
+            .ToArray();
+
+        ISeries[] series =
+        [
+            new ColumnSeries<ObservableValue>
+            {
+                Values      = values,
+                Fill        = BarBlue,
+                MaxBarWidth = 40,
+            }
+        ];
+
+        Axis[] xAxes =
+        [
+            new Axis
+            {
+                Labels   = ["Mon", "Tue", "Wed", "Thu", "Fri"],
+                TextSize = 11,
+            }
+        ];
+
+        return (series, xAxes);
+    }
+
     private static (ISeries[], Axis[]) BuildBarsByGroup(
         List<Trade> trades,
         Func<Trade, string> keySelector,
@@ -286,7 +393,7 @@ public partial class AnalyticsViewModel : ViewModelBase
             new ColumnSeries<ObservableValue>
             {
                 Values        = groups.Select(g => new ObservableValue(g.Value)).ToArray(),
-                Fill          = new SolidColorPaint(SKColor.Parse("#2563EB")),
+                Fill          = BarBlue,
                 MaxBarWidth   = 40,
             }
         ];

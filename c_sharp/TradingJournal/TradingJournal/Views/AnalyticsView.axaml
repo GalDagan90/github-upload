@@ -135,17 +135,53 @@
                        Margin="0,24,0,0"/>
 
             <!-- ── Charts ── -->
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
-                  IsVisible="{Binding HasTrades}">
+            <StackPanel IsVisible="{Binding HasTrades}">
+                <StackPanel.Styles>
+                    <Style Selector="Border.chart">
+                        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="CornerRadius" Value="8"/>
+                        <Setter Property="Padding" Value="8"/>
+                        <Setter Property="Margin" Value="0,0,12,12"/>
+                    </Style>
+                </StackPanel.Styles>
 
-                <!-- P/L by Ticker -->
-                <Border Grid.Row="0" Grid.Column="0"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,6,6">
+            <!-- Equity Curve — full width, above the other charts; no hover tooltip -->
+            <Border Classes="chart">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Equity Curve" FontWeight="SemiBold" Margin="4,4,4,0"/>
+                    <lvc:CartesianChart Series="{Binding EquityCurveSeries}"
+                                        XAxes="{Binding EquityCurveXAxes}"
+                                        YAxes="{Binding CurrencyYAxes}"
+                                        Sections="{Binding ZeroLineSections}"
+                                        Height="300"
+                                        LegendPosition="Hidden"
+                                        TooltipPosition="Hidden"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Two columns when the panel is at least 2 × 450 px wide, otherwise one.
+                 ItemWidth is set from code-behind (OnChartsPanelSizeChanged). -->
+            <WrapPanel SizeChanged="OnChartsPanelSizeChanged">
+
+                <!-- G/L by Day of Week -->
+                <Border Classes="chart">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="P/L by Ticker" FontWeight="SemiBold" Margin="4,4,4,0"/>
-                        <lvc:CartesianChart Series="{Binding PLByTickerSeries}"
-                                            XAxes="{Binding PLByTickerXAxes}"
+                        <TextBlock Text="G/L by Day of Week" FontWeight="SemiBold" Margin="4,4,4,0"/>
+                        <lvc:CartesianChart Series="{Binding GLByDayOfWeekSeries}"
+                                            XAxes="{Binding GLByDayOfWeekXAxes}"
+                                            YAxes="{Binding CurrencyYAxes}"
+                                            Height="260"
+                                            LegendPosition="Hidden"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- G/L by Strategy -->
+                <Border Classes="chart">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="G/L by Strategy" FontWeight="SemiBold" Margin="4,4,4,0"/>
+                        <lvc:CartesianChart Series="{Binding GLByStrategySeries}"
+                                            XAxes="{Binding GLByStrategyXAxes}"
                                             YAxes="{Binding CurrencyYAxes}"
                                             Height="260"
                                             LegendPosition="Hidden"/>
@@ -153,9 +189,7 @@
                 </Border>
 
                 <!-- G/L by Ticker -->
-                <Border Grid.Row="0" Grid.Column="1"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="8" Margin="6,0,0,6">
+                <Border Classes="chart">
                     <StackPanel Spacing="4">
                         <TextBlock Text="G/L by Ticker" FontWeight="SemiBold" Margin="4,4,4,0"/>
                         <lvc:CartesianChart Series="{Binding GLByTickerSeries}"
@@ -166,24 +200,8 @@
                     </StackPanel>
                 </Border>
 
-                <!-- P/L by Strategy -->
-                <Border Grid.Row="1" Grid.Column="0"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,6,0">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="P/L by Strategy" FontWeight="SemiBold" Margin="4,4,4,0"/>
-                        <lvc:CartesianChart Series="{Binding PLByStrategySeries}"
-                                            XAxes="{Binding PLByStrategyXAxes}"
-                                            YAxes="{Binding CurrencyYAxes}"
-                                            Height="260"
-                                            LegendPosition="Hidden"/>
-                    </StackPanel>
-                </Border>
-
                 <!-- Strategies Used (pie) -->
-                <Border Grid.Row="1" Grid.Column="1"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="8" Margin="6,0,0,0">
+                <Border Classes="chart">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Strategies Used" FontWeight="SemiBold" Margin="4,4,4,0"/>
                         <lvc:PieChart Series="{Binding StrategiesPieSeries}"
@@ -192,7 +210,8 @@
                     </StackPanel>
                 </Border>
 
-            </Grid>
+            </WrapPanel>
+            </StackPanel>
 
         </StackPanel>
     </ScrollViewer>
