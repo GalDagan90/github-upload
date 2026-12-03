@@ -149,8 +149,14 @@ public partial class CalendarViewModel : ViewModelBase
         if (!isCurrentMonth || !tradesByDate.TryGetValue(date, out var trades))
             return new CalendarDayViewModel(date, isCurrentMonth, null, []);
 
+        // Chronological by entry: OpenDate, then EntryTime (trades without a time go last).
         var summaries = trades
-            .Select(t => new TradeSummary(t.Ticker, t.StrategyType.ToDisplayName(), t.GL))
+            .OrderBy(t => t.OpenDate)
+            .ThenBy(t => t.EntryTime.HasValue ? 0 : 1)
+            .ThenBy(t => t.EntryTime)
+            .Select(t => new TradeSummary(
+                t.Ticker, t.StrategyType.ToDisplayName(), t.GL,
+                t.Notes, t.OpenDate, t.EntryTime))
             .ToList();
 
         return new CalendarDayViewModel(date, isCurrentMonth: true,

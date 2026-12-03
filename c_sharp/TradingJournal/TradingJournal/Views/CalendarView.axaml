@@ -63,31 +63,61 @@
 
                             <FlyoutBase.AttachedFlyout>
                                 <Flyout Placement="Bottom">
-                                    <ScrollViewer MaxHeight="280" MaxWidth="280">
-                                        <StackPanel Spacing="2" MinWidth="220">
-                                            <ItemsControl ItemsSource="{Binding Trades}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:TradeSummary">
-                                                        <Grid ColumnDefinitions="*,Auto,Auto"
-                                                              Margin="2,4">
-                                                            <TextBlock Grid.Column="0"
-                                                                       Text="{Binding Ticker}"
-                                                                       FontWeight="SemiBold"
-                                                                       FontSize="13"/>
-                                                            <TextBlock Grid.Column="1"
-                                                                       Text="{Binding Strategy}"
-                                                                       Margin="12,0,12,0"
-                                                                       Opacity="0.65"
-                                                                       FontSize="12"
-                                                                       VerticalAlignment="Center"/>
-                                                            <TextBlock Grid.Column="2"
-                                                                       Text="{Binding GLFormatted}"
-                                                                       FontSize="13"/>
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
+                                    <ScrollViewer MaxHeight="450"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding Trades}"
+                                                      Width="380">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="4"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:TradeSummary">
+                                                    <Expander x:Name="TradeExpander"
+                                                              HorizontalAlignment="Stretch"
+                                                              HorizontalContentAlignment="Stretch">
+                                                        <Expander.Header>
+                                                            <StackPanel Spacing="2">
+                                                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                                                    <TextBlock Grid.Column="0"
+                                                                               Text="{Binding Ticker}"
+                                                                               FontWeight="SemiBold"
+                                                                               FontSize="13"
+                                                                               VerticalAlignment="Center"/>
+                                                                    <TextBlock Grid.Column="1"
+                                                                               Text="{Binding Strategy}"
+                                                                               Margin="10,0"
+                                                                               Opacity="0.65"
+                                                                               FontSize="12"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               VerticalAlignment="Center"/>
+                                                                    <TextBlock Grid.Column="2"
+                                                                               Text="{Binding GLFormatted}"
+                                                                               FontSize="13"
+                                                                               FontWeight="SemiBold"
+                                                                               VerticalAlignment="Center"
+                                                                               Foreground="{Binding GLValue, Converter={StaticResource SignBrushConverter}}"/>
+                                                                </Grid>
+                                                                <!-- One-line preview: hidden when there are no notes
+                                                                     or when the entry is expanded (full notes shown below). -->
+                                                                <Panel IsVisible="{Binding HasNotes}">
+                                                                    <TextBlock Text="{Binding NotesPreview}"
+                                                                               IsVisible="{Binding !#TradeExpander.IsExpanded}"
+                                                                               FontSize="12"
+                                                                               Opacity="0.6"
+                                                                               TextTrimming="CharacterEllipsis"/>
+                                                                </Panel>
+                                                            </StackPanel>
+                                                        </Expander.Header>
+                                                        <SelectableTextBlock Text="{Binding FullNotes}"
+                                                                             TextWrapping="Wrap"
+                                                                             FontSize="13"/>
+                                                    </Expander>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </ScrollViewer>
                                 </Flyout>
                             </FlyoutBase.AttachedFlyout>
