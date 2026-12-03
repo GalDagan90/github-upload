@@ -4,6 +4,7 @@
         x:Class="TradingJournal.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="Trading Journal"
+        Icon="/Assets/app.ico"
         Width="1200" Height="700"
         MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen">
