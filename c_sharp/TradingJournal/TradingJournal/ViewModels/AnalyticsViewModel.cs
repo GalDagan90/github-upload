@@ -173,17 +173,25 @@ public partial class AnalyticsViewModel : ViewModelBase
     }
 
     /// <summary>Loads all closed trades from the database and computes initial stats and charts.</summary>
-    public async Task InitializeAsync() => await ReloadAsync();
+    /// <remarks>
+    /// Called once at startup. A database failure is thrown to the caller, which reports it and
+    /// closes the app — the main window does not exist yet, so no dialog can be shown from here.
+    /// </remarks>
+    public async Task InitializeAsync()
+    {
+        var all = await _repository.GetAllAsync();
+        _closedTrades = all
+            .Where(t => t.Status == TradeStatus.Closed && t.CloseDate.HasValue)
+            .ToList();
+        Refresh();
+    }
 
+    /// <summary>Reloads after a Trade Log change; database errors are shown in a dialog.</summary>
     private async Task ReloadAsync()
     {
         try
         {
-            var all = await _repository.GetAllAsync();
-            _closedTrades = all
-                .Where(t => t.Status == TradeStatus.Closed && t.CloseDate.HasValue)
-                .ToList();
-            Refresh();
+            await InitializeAsync();
         }
         catch (Exception ex)
         {

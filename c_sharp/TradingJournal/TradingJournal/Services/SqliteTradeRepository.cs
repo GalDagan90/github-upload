@@ -142,7 +142,7 @@ public class SqliteTradeRepository : ITradeRepository
     {
         Id             = r.GetInt32(0),
         Ticker         = r.GetString(1),
-        StrategyType   = (StrategyType)r.GetInt32(2),
+        StrategyType   = ParseEnum<StrategyType>(r.GetInt32(2)),
         Strike         = r.IsDBNull(3) ? null : r.GetString(3),
         OpenDate       = ParseDate(r.GetString(4)),
         EntryTime      = r.IsDBNull(5) ? null : ParseTime(r.GetString(5)),
@@ -153,7 +153,7 @@ public class SqliteTradeRepository : ITradeRepository
         ClosingPrice   = r.IsDBNull(10) ? null : ParseDecimal(r.GetString(10)),
         Quantity       = r.GetInt32(11),
         Fees           = ParseDecimal(r.GetString(12)),
-        Status         = (TradeStatus)r.GetInt32(13),
+        Status         = ParseEnum<TradeStatus>(r.GetInt32(13)),
         Notes          = r.IsDBNull(14) ? null : r.GetString(14),
     };
 
@@ -168,6 +168,15 @@ public class SqliteTradeRepository : ITradeRepository
 
     private static TimeOnly ParseTime(string s) =>
         TimeOnly.ParseExact(s, TimeFormat, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Converts a stored integer to an enum value, rejecting numbers the enum does not define
+    /// (e.g. a strategy removed in the 0DTE redesign) so the row is skipped as corrupt.
+    /// </summary>
+    private static T ParseEnum<T>(int value) where T : struct, Enum =>
+        Enum.IsDefined(typeof(T), value)
+            ? (T)Enum.ToObject(typeof(T), value)
+            : throw new FormatException($"Unknown {typeof(T).Name} value {value}.");
 
     private static decimal ParseDecimal(string s) =>
         decimal.Parse(s, CultureInfo.InvariantCulture);

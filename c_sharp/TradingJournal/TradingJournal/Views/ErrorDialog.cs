@@ -18,8 +18,11 @@ internal sealed class ErrorDialog : Window
     public ErrorDialog(string title, string message)
     {
         Title = title;
+        // Fixed width; height grows with the message (scrolls past MaxHeight).
         Width = 420;
-        Height = 220;
+        MinHeight = 160;
+        MaxHeight = 600;
+        SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
@@ -36,9 +39,12 @@ internal sealed class ErrorDialog : Window
         };
         okBtn.Click += (_, _) => Close();
 
-        var root = new StackPanel { Margin = new Thickness(20), Spacing = 16 };
-        root.Children.Add(messageBlock);
+        // Message scrolls if it would push the window past MaxHeight; OK stays pinned at the bottom.
+        var root = new DockPanel { Margin = new Thickness(20) };
+        DockPanel.SetDock(okBtn, Dock.Bottom);
+        okBtn.Margin = new Thickness(0, 16, 0, 0);
         root.Children.Add(okBtn);
+        root.Children.Add(new ScrollViewer { Content = messageBlock });
         Content = root;
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -60,13 +61,31 @@ public partial class App : Application
             {
                 var errorWin = new ErrorDialog(
                     "Startup Error",
-                    $"The application failed to start.\n\n{ex.Message}\n\nThe application will now close.");
+                    $"The application failed to start.\n\n{DescribeError(ex)}\n\nThe application will now close.");
                 desktop.MainWindow = errorWin;
                 errorWin.Closed += (_, _) => desktop.Shutdown();
             }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Builds a readable error description from an exception and its inner exceptions, so the
+    /// underlying reason (e.g. "disk is read-only") is shown and not just the outer wrapper.
+    /// Type-initializer wrappers carry no useful text of their own and are skipped.
+    /// </summary>
+    /// <param name="ex">The exception caught during startup.</param>
+    /// <returns>One line per distinct message, outermost first.</returns>
+    private static string DescribeError(Exception ex)
+    {
+        var messages = new List<string>();
+        for (Exception? e = ex; e is not null; e = e.InnerException)
+        {
+            if (e is TypeInitializationException) continue;
+            if (!messages.Contains(e.Message)) messages.Add(e.Message);
+        }
+        return string.Join("\n", messages);
     }
 
     /// <summary>

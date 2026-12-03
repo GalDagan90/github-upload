@@ -58,15 +58,23 @@ public partial class CalendarViewModel : ViewModelBase
     }
 
     /// <summary>Loads all trades from the database and builds the initial calendar grid.</summary>
-    public async Task InitializeAsync() => await ReloadAsync();
+    /// <remarks>
+    /// Called once at startup. A database failure is thrown to the caller, which reports it and
+    /// closes the app — the main window does not exist yet, so no dialog can be shown from here.
+    /// </remarks>
+    public async Task InitializeAsync()
+    {
+        var all = await _repository.GetAllAsync();
+        _allTrades = [.. all];
+        BuildGrid();
+    }
 
+    /// <summary>Reloads after a Trade Log change; database errors are shown in a dialog.</summary>
     private async Task ReloadAsync()
     {
         try
         {
-            var all = await _repository.GetAllAsync();
-            _allTrades = [.. all];
-            BuildGrid();
+            await InitializeAsync();
         }
         catch (Exception ex)
         {

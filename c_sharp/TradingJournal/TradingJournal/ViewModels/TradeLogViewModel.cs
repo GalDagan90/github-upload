@@ -78,24 +78,20 @@ public partial class TradeLogViewModel : ViewModelBase
     /// <summary>
     /// Loads all persisted trades from the database into <see cref="Trades"/> then applies filters.
     /// </summary>
+    /// <remarks>
+    /// Called once at startup. A database failure is thrown to the caller, which reports it and
+    /// closes the app — the main window does not exist yet, so no dialog can be shown from here.
+    /// </remarks>
     public async Task InitializeAsync()
     {
-        try
+        var trades = await _repository.GetAllAsync();
+        foreach (var t in trades)
         {
-            var trades = await _repository.GetAllAsync();
-            foreach (var t in trades)
-            {
-                Trades.Add(t);
-                t.PropertyChanged += OnTradePropertyChanged;
-            }
+            Trades.Add(t);
+            t.PropertyChanged += OnTradePropertyChanged;
+        }
 
-            ApplyFilters();
-        }
-        catch (Exception ex)
-        {
-            await _dialogs.ShowErrorAsync("Database Error",
-                $"Could not load trades from the database.\n\n{ex.Message}");
-        }
+        ApplyFilters();
     }
 
     /// <summary>
